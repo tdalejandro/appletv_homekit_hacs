@@ -15,6 +15,7 @@ from .const import (
     CONF_MEDIA_PLAYER_ENTITY_ID,
     PLATFORMS,
 )
+from . import homekit_category
 from .helpers import DEFAULT_CLOSE_APPS_COUNT, clamp_close_apps_count
 from .runtime import AppleTVEnhancedConfigEntry, AppleTVEnhancedRuntimeData
 
@@ -52,6 +53,16 @@ async def async_setup_entry(
         ),
         homekit_entry_id=entry.data.get(CONF_HOMEKIT_ENTRY_ID),
     )
+
+    # Publish the HomeKit proxy with the Apple TV category so the Home app draws
+    # the Apple TV logo instead of a generic monitor.
+    # An existing HomeKit accessory keeps being published when QR creation is
+    # disabled later, so a linked accessory counts as well as the option.
+    runtime_data = entry.runtime_data
+    if (
+        runtime_data.enable_homekit_qr or runtime_data.homekit_entry_id
+    ) and homekit_category.async_install():
+        entry.async_on_unload(homekit_category.async_uninstall)
 
     # Only options changes need a reload. Writing homekit_entry_id to entry.data
     # also fires update listeners and would reload the entry mid-setup.
